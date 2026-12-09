@@ -1,0 +1,15 @@
+# Backend dependencies
+node_modules/
+
+# Environment variables (NEVER commit .env containing DB credentials or JWT secrets)
+.env
+.env.local
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,15 @@
+# Frontend dependencies
+node_modules/
+
+# Production build output
+dist/
+
+# Environment variables (NEVER commit local overrides)
+.env
+.env.local
+.env.*.local
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db

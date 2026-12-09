@@ -1,0 +1,746 @@
+{
+  "info": {
+    "_postman_id": "a7c2b910-4e3f-4c9a-9f88-112233445566",
+    "name": "Shramik Saathi - Complete Backend API Tests",
+    "description": "Complete end-to-end Postman test suite for Shramik Saathi (Auth, RBAC, User CRUD, Job CRUD, Application CRUD, and Error Handling).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "labourPhone", "value": "9811111111" },
+    { "key": "employer1Phone", "value": "9822222222" },
+    { "key": "employer2Phone", "value": "9833333333" },
+    { "key": "labourToken", "value": "" },
+    { "key": "employer1Token", "value": "" },
+    { "key": "employer2Token", "value": "" },
+    { "key": "labourId", "value": "" },
+    { "key": "jobId", "value": "" },
+    { "key": "applicationId", "value": "" },
+    { "key": "expiredToken", "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY1MDAwMDAwMDAwMDAwMDAwMDAwMDAwMSIsInJvbGUiOiJsYWJvdXIiLCJpYXQiOjE3MDAwMDAwMDAsImV4cCI6MTcwMDAwMDAwMX0.invalid_or_replace_with_expired_signed_token" }
+  ],
+  "item": [
+    {
+      "name": "1. Health & Database Connectivity",
+      "item": [
+        {
+          "name": "01. Server Health & MongoDB Connection",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('Database is connected to shramik_saathi', () => {",
+                  "  pm.expect(res.success).to.eql(true);",
+                  "  pm.expect(res.database.status).to.eql('connected');",
+                  "  pm.expect(res.database.name).to.eql('shramik_saathi');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/health", "host": ["{{baseUrl}}"], "path": ["api", "health"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Authentication & Registration",
+      "item": [
+        {
+          "name": "02. Register Labourer (201 Created)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201', () => pm.response.to.have.status(201));",
+                  "const res = pm.response.json();",
+                  "pm.test('Password is not returned', () => {",
+                  "  pm.expect(res.user).to.be.an('object');",
+                  "  pm.expect(res.user.password).to.be.undefined;",
+                  "  pm.expect(res.user.role).to.eql('labour');",
+                  "});",
+                  "pm.collectionVariables.set('labourId', res.user._id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Ramesh Kumar\",\n  \"phoneNumber\": \"{{labourPhone}}\",\n  \"email\": \"ramesh@example.com\",\n  \"password\": \"password123\",\n  \"dateOfBirth\": \"1994-06-12\",\n  \"gender\": \"male\",\n  \"role\": \"labour\",\n  \"skills\": [\"Masonry\", \"Painting\"],\n  \"experience\": \"4 years in residential construction\",\n  \"location\": \"Danapur\",\n  \"village\": \"Rampur\",\n  \"district\": \"Patna\",\n  \"state\": \"Bihar\",\n  \"pincode\": \"800001\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/auth/register", "host": ["{{baseUrl}}"], "path": ["api", "auth", "register"] }
+          }
+        },
+        {
+          "name": "03. Duplicate Registration (409 Conflict)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 409', () => pm.response.to.have.status(409));",
+                  "const res = pm.response.json();",
+                  "pm.test('Duplicate phone error returned', () => pm.expect(res.success).to.eql(false));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Ramesh Duplicate\",\n  \"phoneNumber\": \"{{labourPhone}}\",\n  \"password\": \"password123\",\n  \"role\": \"labour\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/auth/register", "host": ["{{baseUrl}}"], "path": ["api", "auth", "register"] }
+          }
+        },
+        {
+          "name": "04. Register Employer 1 (201 Created)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201', () => pm.response.to.have.status(201));",
+                  "const res = pm.response.json();",
+                  "pm.test('Role is employer', () => pm.expect(res.user.role).to.eql('employer'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Mahesh Rice Mill\",\n  \"phoneNumber\": \"{{employer1Phone}}\",\n  \"password\": \"password123\",\n  \"role\": \"employer\",\n  \"location\": \"Patna Industrial Area\",\n  \"district\": \"Patna\",\n  \"state\": \"Bihar\",\n  \"pincode\": \"800001\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/auth/register", "host": ["{{baseUrl}}"], "path": ["api", "auth", "register"] }
+          }
+        },
+        {
+          "name": "05. Register Employer 2 (201 Created)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201', () => pm.response.to.have.status(201));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Suresh Water Plant\",\n  \"phoneNumber\": \"{{employer2Phone}}\",\n  \"password\": \"password123\",\n  \"role\": \"employer\",\n  \"location\": \"Gaya\",\n  \"district\": \"Gaya\",\n  \"state\": \"Bihar\",\n  \"pincode\": \"823001\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/auth/register", "host": ["{{baseUrl}}"], "path": ["api", "auth", "register"] }
+          }
+        },
+        {
+          "name": "06. Login Labourer Success (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('JWT token returned and password hidden', () => {",
+                  "  pm.expect(res.token).to.be.a('string');",
+                  "  pm.expect(res.user.password).to.be.undefined;",
+                  "});",
+                  "pm.collectionVariables.set('labourToken', res.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phoneNumber\": \"{{labourPhone}}\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] }
+          }
+        },
+        {
+          "name": "07. Login Employer 1 Success (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.collectionVariables.set('employer1Token', res.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phoneNumber\": \"{{employer1Phone}}\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] }
+          }
+        },
+        {
+          "name": "08. Login Employer 2 Success (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.collectionVariables.set('employer2Token', res.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phoneNumber\": \"{{employer2Phone}}\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] }
+          }
+        },
+        {
+          "name": "09. Login Incorrect Password (401 Unauthorized)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 401', () => pm.response.to.have.status(401));",
+                  "const res = pm.response.json();",
+                  "pm.test('Generic invalid credentials message', () => {",
+                  "  pm.expect(res.message).to.eql('Invalid phone number or password.');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phoneNumber\": \"{{labourPhone}}\",\n  \"password\": \"wrong_password\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. JWT Middleware & User Profile CRUD",
+      "item": [
+        {
+          "name": "10. Missing JWT (401 Unauthorized)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 401', () => pm.response.to.have.status(401));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/users/profile", "host": ["{{baseUrl}}"], "path": ["api", "users", "profile"] }
+          }
+        },
+        {
+          "name": "11. Invalid JWT (401 Unauthorized)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 401', () => pm.response.to.have.status(401));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer invalid.jwt.token" }],
+            "url": { "raw": "{{baseUrl}}/api/users/profile", "host": ["{{baseUrl}}"], "path": ["api", "users", "profile"] }
+          }
+        },
+        {
+          "name": "12. Expired JWT (401 Unauthorized)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 401', () => pm.response.to.have.status(401));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{expiredToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/users/profile", "host": ["{{baseUrl}}"], "path": ["api", "users", "profile"] }
+          }
+        },
+        {
+          "name": "13. Profile Retrieval (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('Returns authenticated user profile safely', () => {",
+                  "  pm.expect(res.user.phoneNumber).to.eql(pm.collectionVariables.get('labourPhone'));",
+                  "  pm.expect(res.user.password).to.be.undefined;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{labourToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/users/profile", "host": ["{{baseUrl}}"], "path": ["api", "users", "profile"] }
+          }
+        },
+        {
+          "name": "14. Profile Update (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('Skills updated and role escalation prevented', () => {",
+                  "  pm.expect(res.user.skills).to.include('Plastering');",
+                  "  pm.expect(res.user.role).to.eql('labour');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{labourToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"skills\": [\"Masonry\", \"Painting\", \"Plastering\"],\n  \"experience\": \"5 years in residential and rice mill work\",\n  \"district\": \"Patna\",\n  \"pincode\": \"800002\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/users/profile", "host": ["{{baseUrl}}"], "path": ["api", "users", "profile"] }
+          }
+        },
+        {
+          "name": "15. Get Public User Profile (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('Private PII excluded from public profile', () => {",
+                  "  pm.expect(res.user.password).to.be.undefined;",
+                  "  pm.expect(res.user.email).to.be.undefined;",
+                  "  pm.expect(res.user.phoneNumber).to.be.undefined;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{employer1Token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/users/{{labourId}}", "host": ["{{baseUrl}}"], "path": ["api", "users", "{{labourId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Job Management CRUD & RBAC",
+      "item": [
+        {
+          "name": "16. Labourer Trying to Post a Job (403 Forbidden)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 403', () => pm.response.to.have.status(403));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{labourToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Unauthorized Job Post\",\n  \"category\": \"Construction\",\n  \"description\": \"Should be rejected because user is a labourer.\",\n  \"location\": \"Patna\",\n  \"dailyWage\": 700,\n  \"workDuration\": \"5 days\",\n  \"contactNumber\": \"9811111111\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/jobs", "host": ["{{baseUrl}}"], "path": ["api", "jobs"] }
+          }
+        },
+        {
+          "name": "17. Employer 1 Creates a Job (201 Created)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201', () => pm.response.to.have.status(201));",
+                  "const res = pm.response.json();",
+                  "pm.test('Job created with open status', () => pm.expect(res.job.jobStatus).to.eql('open'));",
+                  "pm.collectionVariables.set('jobId', res.job._id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{employer1Token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Rice Mill Grain Loading Workers\",\n  \"category\": \"Rice Mill\",\n  \"description\": \"Need 4 experienced workers for loading and stacking paddy sacks.\",\n  \"requiredSkills\": [\"Loading\", \"Stacking\"],\n  \"location\": \"Patna Industrial Area\",\n  \"village\": \"Phulwari\",\n  \"district\": \"Patna\",\n  \"pincode\": \"800001\",\n  \"dailyWage\": 650,\n  \"numberOfWorkers\": 4,\n  \"workDuration\": \"15 days\",\n  \"contactNumber\": \"9822222222\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/jobs", "host": ["{{baseUrl}}"], "path": ["api", "jobs"] }
+          }
+        },
+        {
+          "name": "18. List Open Jobs with Filters & Search (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('Matching job returned', () => pm.expect(res.jobs.length).to.be.above(0));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs?category=Rice&pincode=800001&minWage=500&search=Loading",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "jobs"],
+              "query": [
+                { "key": "category", "value": "Rice" },
+                { "key": "pincode", "value": "800001" },
+                { "key": "minWage", "value": "500" },
+                { "key": "search", "value": "Loading" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "19. Employer 1 Views My Posted Jobs (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{employer1Token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/jobs/my-jobs", "host": ["{{baseUrl}}"], "path": ["api", "jobs", "my-jobs"] }
+          }
+        },
+        {
+          "name": "20. Employer 1 Updates Own Job (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('Daily wage updated to 700', () => pm.expect(res.job.dailyWage).to.eql(700));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{employer1Token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dailyWage\": 700,\n  \"numberOfWorkers\": 5\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/jobs/{{jobId}}", "host": ["{{baseUrl}}"], "path": ["api", "jobs", "{{jobId}}"] }
+          }
+        },
+        {
+          "name": "21. Employer 2 Tries to Update Employer 1's Job (403 Forbidden)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 403', () => pm.response.to.have.status(403));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{employer2Token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dailyWage\": 999\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/jobs/{{jobId}}", "host": ["{{baseUrl}}"], "path": ["api", "jobs", "{{jobId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Job Applications Workflow",
+      "item": [
+        {
+          "name": "22. Labourer Applies for Job (201 Created)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201', () => pm.response.to.have.status(201));",
+                  "const res = pm.response.json();",
+                  "pm.test('Application status is pending', () => pm.expect(res.application.applicationStatus).to.eql('pending'));",
+                  "pm.collectionVariables.set('applicationId', res.application._id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{labourToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"Experienced in grain sack loading, ready to join tomorrow.\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/applications/{{jobId}}", "host": ["{{baseUrl}}"], "path": ["api", "applications", "{{jobId}}"] }
+          }
+        },
+        {
+          "name": "23. Duplicate Job Application (409 Conflict)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 409', () => pm.response.to.have.status(409));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{labourToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/applications/{{jobId}}", "host": ["{{baseUrl}}"], "path": ["api", "applications", "{{jobId}}"] }
+          }
+        },
+        {
+          "name": "24. Labourer Views My Applications (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('At least 1 application returned', () => pm.expect(res.total).to.be.above(0));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{labourToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/applications/my-applications", "host": ["{{baseUrl}}"], "path": ["api", "applications", "my-applications"] }
+          }
+        },
+        {
+          "name": "25. Employer 1 Views Received Applications (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('Received application returned', () => pm.expect(res.total).to.be.above(0));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{employer1Token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/applications/received", "host": ["{{baseUrl}}"], "path": ["api", "applications", "received"] }
+          }
+        },
+        {
+          "name": "26. Employer 1 Accepts Application (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('Application status updated to accepted', () => pm.expect(res.application.applicationStatus).to.eql('accepted'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{employer1Token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicationStatus\": \"accepted\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/applications/{{applicationId}}/status", "host": ["{{baseUrl}}"], "path": ["api", "applications", "{{applicationId}}", "status"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Cleanup & Error Handling",
+      "item": [
+        {
+          "name": "27. Employer 1 Deletes Job (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{employer1Token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/jobs/{{jobId}}", "host": ["{{baseUrl}}"], "path": ["api", "jobs", "{{jobId}}"] }
+          }
+        },
+        {
+          "name": "28. Undefined Route (404 Not Found)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 404', () => pm.response.to.have.status(404));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/non-existent-endpoint", "host": ["{{baseUrl}}"], "path": ["api", "non-existent-endpoint"] }
+          }
+        }
+      ]
+    }
+  ]
+}
