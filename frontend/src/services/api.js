@@ -1,7 +1,11 @@
 import axios from 'axios';
 
 const rawBaseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-const API_BASE_URL = rawBaseUrl.replace(/\/+$/, '');
+const trimmedBaseUrl = rawBaseUrl.replace(/\/+$/, '');
+// Ensure baseURL always ends with /api (whether VITE_API_URL includes /api or just the domain)
+const API_BASE_URL = trimmedBaseUrl.endsWith('/api')
+  ? trimmedBaseUrl
+  : `${trimmedBaseUrl}/api`;
 
 if (import.meta.env.PROD && !import.meta.env.VITE_API_URL) {
   console.error(
